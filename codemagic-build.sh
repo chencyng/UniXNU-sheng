@@ -53,10 +53,23 @@ mkdir "$ipsw_dir"
 tar -xzf "$ipsw_archive" -C "$ipsw_dir" ipsw
 install -m 0755 "$ipsw_dir/ipsw" "$(brew --prefix)/bin/ipsw"
 ipsw version
-command -v rustup >/dev/null || brew install rustup
-export PATH="$(brew --prefix python@3.14)/libexec/bin:$HOME/.cargo/bin:$(brew --prefix bison)/bin:$PATH"
-python3 --version
-python3 -c 'import sys; assert sys.version_info[:2] == (3, 14)'
+# Codemagic's Python shims can otherwise select the preinstalled 3.12.
+brew install --formula rustup
+PYTHON314="$(brew --prefix python@3.14)/bin/python3.14"
+if [[ ! -x "$PYTHON314" ]]; then
+  PYTHON314="$(brew --prefix)/bin/python3.14"
+fi
+[[ -x "$PYTHON314" ]] || { echo 'Homebrew Python 3.14 executable missing'; brew list --versions python@3.14; exit 1; }
+hostbin="$workspace/host-tools-bin"
+mkdir "$hostbin"
+ln -s "$PYTHON314" "$hostbin/python3"
+ln -s "$PYTHON314" "$hostbin/python"
+export PATH="$hostbin:$(brew --prefix python@3.14)/libexec/bin:$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$(brew --prefix bison)/bin:$PATH"
+unset -f python3 python 2>/dev/null || true
+hash -r
+"$hostbin/python3" --version
+python3 -c 'import sys; print(sys.executable, sys.version); assert sys.version_info[:2] == (3, 14)'
+rustup --version
 LLVM_PREFIX="$(brew --prefix llvm)"
 LLD_PREFIX="$(brew --prefix lld)"
 TOOLCHAIN_DIR="$workspace/uefi-toolchain"
