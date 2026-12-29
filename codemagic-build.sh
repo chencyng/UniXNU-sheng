@@ -42,7 +42,17 @@ checkout UniXNU/NativeMetal 19d7e705ad716b3659908a7bc2eb7536de0b65e0 NativeMetal
 checkout UniXNU/uefi-sheng f8cd5789f33614fabee0901fbb512b050efbaa58 uefi-sheng no
 
 # Match upstream toolchain; keep Homebrew LLVM off PATH for XNU compilation.
-brew install python@3.14 dtc llvm lld cmake mtools ninja bison pkgconf unifdef openssl@3 zstd blacktop/tap/ipsw glslang
+brew install --formula python@3.14 dtc llvm lld cmake mtools ninja bison pkgconf unifdef openssl@3 zstd glslang
+# The exact ARM64 extras asset used by blacktop/tap/Formula/ipsw.rb (v3.1.764).
+# Install it directly to avoid Codemagic's older Homebrew parsing the tap's cask.
+ipsw_archive="$workspace/ipsw_3.1.764_macOS_arm64_extras.tar.gz"
+curl --fail --location --retry 3 --output "$ipsw_archive" 'https://github.com/blacktop/ipsw/releases/download/v3.1.764/ipsw_3.1.764_macOS_arm64_extras.tar.gz'
+printf '%s  %s\n' 'c0aaf4364e184c980cfaa31a0048fa5828aca10f0ef7933a900c3b3e05f277e3' "$ipsw_archive" | shasum -a 256 -c -
+ipsw_dir="$workspace/ipsw-tool"
+mkdir "$ipsw_dir"
+tar -xzf "$ipsw_archive" -C "$ipsw_dir" ipsw
+install -m 0755 "$ipsw_dir/ipsw" "$(brew --prefix)/bin/ipsw"
+ipsw version
 command -v rustup >/dev/null || brew install rustup
 export PATH="$(brew --prefix python@3.14)/libexec/bin:$HOME/.cargo/bin:$(brew --prefix bison)/bin:$PATH"
 python3 --version
